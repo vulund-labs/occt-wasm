@@ -40,7 +40,7 @@ async function browserWorker() {
   try {
     const context = await browser.newContext({offline: true, serviceWorkers: 'block'})
     const origin = 'https://local.invalid/'
-    const assets = ['cad.mjs', 'worker.mjs', 'probe.mjs', 'cad.wasm']
+    const assets = ['occt.mjs', 'worker.mjs', 'probe.mjs', 'occt.wasm']
     await context.route('**/*', route => {
       const url = route.request().url()
       if (url === origin) return route.fulfill({body: '<!doctype html>', contentType: 'text/html'})
@@ -114,7 +114,7 @@ async function benchmark() {
     times.total.push(t4-t0)
   }
   const rssKiB = process.resourceUsage().maxRSS
-  const wasm = readFileSync(file('cad.wasm'))
+  const wasm = readFileSync(file('occt.wasm'))
   const brotli = brotliCompressSync(wasm, {params: {[constants.BROTLI_PARAM_QUALITY]: 6}})
   const report = {node: process.version, heap, rssKiB, raw: wasm.length, brotli6: brotli.length,
     timingsMs: Object.fromEntries(Object.entries({...times, init}).map(([k,v]) => [k, summarize(v)]))}
@@ -122,7 +122,14 @@ async function benchmark() {
   console.log({median: report.timingsMs.total.median, heap, rssKiB, raw: wasm.length, brotli6: brotli.length})
 }
 
-if (mode === 'bench') {
+if (mode === 'coverage') {
+  for (const [name, result] of [['node', await nodeWorker(mode)], ['browser', await browserWorker()]]) {
+    const {outputs, ...report} = result
+    for (const [ext, bytes] of Object.entries(outputs)) writeFileSync(file(name + '.' + ext), bytes)
+    console.log(name, report)
+    writeFileSync(file(name + '.json'), JSON.stringify(report))
+  }
+} else if (mode === 'bench') {
   await benchmark()
 } else {
   const {step, ...node} = await nodeWorker(mode)

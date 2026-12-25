@@ -1,4 +1,4 @@
-import load from './cad.mjs'
+import load from './occt.mjs'
 
 export type Cad = Awaited<ReturnType<typeof load>>
 
@@ -92,5 +92,5 @@ export function exercise(cad: Cad, radius: number, progress: (label: string) => 
     check(cad.live() === 0 && !cad.stats(part), 'retained instance')
     peak = Math.max(peak, cad.heapBytes())
   }
-  return {actual, step, peak, live: cad.live()}
+  return {actual, step, peak, live: cad.live(), build: cad.version()}
 }

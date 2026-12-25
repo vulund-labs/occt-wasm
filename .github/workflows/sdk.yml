@@ -3,18 +3,32 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['occt-*-vulund-*']
     paths-ignore: ['**.md', 'benchmarks/**']
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: sdk-${{ github.ref_type == 'tag' && github.ref || github.run_id }}
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      assets: ${{ steps.stage.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm the release tag and ancestry
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/publish.py check
+      - name: Test publication failures without credentials
+        run: python3 tests/publication.py
       - name: Build clean SDK with pinned Emscripten
         run: |
           image=$(jq -r .emscripten.image dependencies.lock.json)
@@ -40,3 +54,34 @@ jobs:
             out/*/incremental.json
             out/*/bin/*.json
             out/*/bin/native.log
+            out/*/coverage/*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: stage
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: verified-release-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          path: out/release/
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'vulund-labs/occt-wasm'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.verify.outputs.assets }}
+          merge-multiple: true
+          path: release
+      - name: Validate assets, verify draft and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/publish.py publish

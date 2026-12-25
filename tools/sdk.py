@@ -71,6 +71,7 @@ def package(source, parser, install, root, inputs):
         shutil.copyfile(source / name, root / name)
     for name in ('LICENSE', 'NOTICE.md', 'dependencies.lock.json'):
         shutil.copyfile(ROOT / name, root / name)
+    shutil.copyfile(ROOT / 'SDK.md', root / 'README.md')
     for patch in PATCHES:
         (root / 'patches').mkdir(exist_ok=True)
         shutil.copyfile(patch, root / 'patches' / patch.name)
@@ -91,7 +92,7 @@ def main():
     args = parser.parse_args()
     start = time.monotonic()
     inputs = identity(args.profile)
-    inputs['packager'] = [sha(Path(__file__)), sha(CONFIG), sha(ROOT / 'NOTICE.md'), sha(ROOT / 'LICENSE')]
+    inputs['packager'] = [sha(Path(__file__)), sha(CONFIG), sha(ROOT / 'NOTICE.md'), sha(ROOT / 'LICENSE'), sha(ROOT / 'SDK.md')]
     CACHE.mkdir(exist_ok=True)
     name = f"occt-wasm-{LOCK['sdk']}-{args.profile}"
     entry = CACHE / key(inputs)

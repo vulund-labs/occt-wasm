@@ -81,7 +81,12 @@ def check(archive, work, bench=False):
     negative_checks(sdk, source, work, config, profile, inputs)
     configure(source, build, config, profile)
     print(run('ninja', '-C', build, '-j', '3', timeout=600), flush=True)
-    shutil.copyfile(build / 'cad.d.ts', build / 'cad.d.mts')
+    frozen = work / 'runtime'
+    frozen.mkdir()
+    for name in ('occt.mjs', 'occt.wasm', 'occt.d.ts'):
+        shutil.copyfile(build / name, frozen / name)
+    shutil.copyfile(frozen / 'occt.d.ts', frozen / 'occt.d.mts')
+    shutil.copyfile(build / 'occt.d.ts', build / 'occt.d.mts')
     shutil.copyfile(source / 'probe.mts', build / 'probe.mts')
     shutil.copyfile(ROOT / 'tests/worker.mjs', build / 'worker.mjs')
     run(ROOT / 'node_modules/.bin/tsc', '--strict', '--target', 'ES2022', '--module',
@@ -104,7 +109,7 @@ def check(archive, work, bench=False):
         (work / f'edit-{i}.log').write_text(log)
         actions = re.findall(r'^\[\d+/\d+\] (.*)$', log, re.M)
         if (len(actions) != 2 or 'operations.cpp' not in actions[0] or ' -c ' not in actions[0]
-                or 'cad.mjs' not in actions[1] or ' -c ' in actions[1]):
+                or 'occt.mjs' not in actions[1] or ' -c ' in actions[1]):
             raise AssertionError(log)
         print(run(*test, 'edit', str(radius)), flush=True)
     if 'no work to do' not in run('ninja', '-C', build, '-v'):

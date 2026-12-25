@@ -6,7 +6,22 @@ The default is `-Os`. See the [comparison and raw measurements](benchmarks/READM
 
 ## Use the prebuilt SDK
 
-Open [Build and verify SDK](https://github.com/vulund-labs/occt-wasm/actions/workflows/sdk.yml), choose a successful main build and download the **occt-wasm-sdk** artifact. [GitHub requires sign-in for Actions downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). Unzip the artifact into `out/`. Verify the archive against its SHA-256 sidecar before extraction. Skip the OCCT build and follow [Link a C++ consumer](#link-a-c-consumer) with a matching Emscripten toolchain.
+[Download OCCT 8.0.2 with Vulund 0.2.0](https://github.com/vulund-labs/occt-wasm/releases/tag/occt-8.0.2-vulund-0.2.0). Choose the [C++ SDK](SDK.md) for custom operations or the [ready-to-load JavaScript example](RUNTIME.md). Both run locally. The SDK contains 33 static libraries. The linker pulls in the members used by your operations.
+
+Download and verify all six release files in an empty directory on macOS or Linux.
+
+```sh
+tag=occt-8.0.2-vulund-0.2.0
+for asset in "$tag-sdk.tar.gz" "$tag-sdk.zip" "$tag-runtime.zip" manifest.json CHANGELOG.md SHA256SUMS
+do
+  curl -fLO "https://github.com/vulund-labs/occt-wasm/releases/download/$tag/$asset" || exit 1
+done
+shasum -a 256 -c SHA256SUMS
+```
+
+Extract one SDK archive. Both contain the same occt-wasm-0.2.0-Os folder. Extract the runtime ZIP separately. The [original SDK-only release](https://github.com/vulund-labs/occt-wasm/releases/tag/v0.1.0) remains available.
+
+The additional C++ toolkits are TKFillet, TKOffset, TKFeat, TKXMesh, TKDEIGES, TKDESTL, TKRWMesh, TKDEOBJ and TKDEGLTF. RapidJSON enables local glTF and GLB exchange without Draco. The JavaScript example exposes its own [documented subset](RUNTIME.md). Vulund manufacturing logic lives separately.
 
 ## Source and rights
 
@@ -21,11 +36,11 @@ Activate Emscripten 6.0.12 and install Python 3.12+, CMake 3.25+ and Ninja on Li
 ```sh
 python3 tools/sdk.py -j 4
 cd out
-shasum -a 256 -c occt-wasm-0.1.0-Os.tar.gz.sha256
-tar -xzf occt-wasm-0.1.0-Os.tar.gz
+shasum -a 256 -c occt-wasm-0.2.0-Os.tar.gz.sha256
+tar -xzf occt-wasm-0.2.0-Os.tar.gz
 ```
 
-The first build downloads the pinned archive. Later builds verify and reuse the SDK under `.cache/`. Keep that directory private to trusted builds. A damaged entry fails verification. Move it aside to rebuild. Each profile (O2, O3 or Os) has a separate key. Cold builds run in sequence on a single Linux runner. The candidate artifacts contain the archive, checksum and timing report.
+The first build downloads the pinned OCCT and RapidJSON archives. Later builds verify and reuse the SDK under `.cache/`. Keep that directory private to trusted builds. A damaged entry fails verification. Move it aside to rebuild. Each profile (O2, O3 or Os) has a separate key. Cold builds run in sequence on a single Linux runner. The candidate artifacts contain the archive, checksum and timing report.
 
 ## Link a C++ consumer
 
@@ -34,7 +49,7 @@ Extract the checked archive anywhere. Install Node 24+ and npm for the TypeScrip
 ```sh
 npm ci --ignore-scripts
 export PATH="$PWD/node_modules/.bin:$PATH"
-export SDK="$PWD/out/occt-wasm-0.1.0-Os"
+export SDK="$PWD/out/occt-wasm-0.2.0-Os"
 emcmake cmake -S examples/consumer -B build -G Ninja \
   -DOcctWasm_DIR="$SDK/lib/cmake/OcctWasm"
 cmake --build build
@@ -42,10 +57,10 @@ cmake --build build
 
 For shorter edit cycles, add `-DFAST_LINK=ON` to the configure command. This uses `-O1` at the final link only. The SDK and consumer objects keep their optimization flags. The resulting development WASM is larger. Set it back to `OFF` for measurement or distribution.
 
-Load the module in Node or an ES module worker. Keep the generated `cad.mjs` and `cad.wasm` together. Copy `cad.d.ts` to `cad.d.mts` beside them for TypeScript's NodeNext resolver.
+Load the module in Node or an ES module worker. Keep the generated `occt.mjs` and `occt.wasm` together. Copy `occt.d.ts` to `occt.d.mts` beside them for TypeScript's NodeNext resolver.
 
 ```js
-import load from './build/cad.mjs'
+import load from './build/occt.mjs'
 
 const cad = await load()
 cad.initResources()
@@ -78,7 +93,7 @@ For a separate project use `find_package(OcctWasm CONFIG REQUIRED)` and `target_
 Run `python3 tests/cache.py` with Emscripten active. To check an archive in a fresh directory with local tools, install Chromium with `npx playwright install chromium` after npm setup. Then run
 
 ```sh
-python3 tests/verify.py out/occt-wasm-0.1.0-Os.tar.gz out/Os --bench
+python3 tests/verify.py out/occt-wasm-0.2.0-Os.tar.gz out/Os --bench
 sh tests/readback.sh out/Os/bin
 ```
 
@@ -92,3 +107,15 @@ To compare releases, run **Cold SDK builds** on main, then run **Compare candida
 - Measure ten fresh Node worker module initializations. Use the same generated STEP input for every profile. Warm up five times, then take thirty samples of import, cut, two mesh resolutions and export. The total spans those four phases. Time five implementation edits separately and require one compilation and one link each.
 - Report median and nearest-rank p95, peak linear memory, peak Node RSS, archive bytes and raw and Brotli quality 6 WASM bytes. The SDK archive is a developer download. The final application's WASM size depends on which operations it links.
 - Among correct builds within 5% of the fastest median total, choose the smallest Brotli payload. Repeat close measurements before changing the default.
+
+## Publish a release
+
+Advance the independent sdk field in dependencies.lock.json for changes to the build or API. Update the occt fields only when changing upstream OCCT. Update the changelog, docs and tests. Use numeric triples for both versions. Review a green main build before tagging that exact commit.
+
+```sh
+tag=$(PYTHONPATH=tools python3 -c 'import release; release.check_tag(release.TAG); print(release.TAG)')
+git tag "$tag"
+git push origin "refs/tags/$tag"
+```
+
+Only a matching tag on main's history can reach the publishing job. The offline suite verifies both SDK formats and the frozen runtime. The job reads the uploaded assets back before publishing. If an upload is interrupted, rerun the failed job with the same verified artifact while it is retained. Conflicting drafts require review. Never move a tag or replace a release. After publication download the six assets anonymously using the commands above. Match the manifest digest to the release description and the recorded commit to the tag. Run the examples from each package.
