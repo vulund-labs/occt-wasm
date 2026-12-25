@@ -21,6 +21,8 @@ shasum -a 256 -c SHA256SUMS
 
 Extract one SDK archive. Both contain the same occt-wasm-0.2.0-Os folder. Extract the runtime ZIP separately. The [original SDK-only release](https://github.com/vulund-labs/occt-wasm/releases/tag/v0.1.0) remains available.
 
+The [minimal C++ example](SDK.md) emits a CommonJS loader. If the surrounding Node project sets `"type": "module"`, copy `build/operations.js` to `build/operations.cjs` and run `node build/operations.cjs` beside the same `operations.wasm`. The downloadable runtime and examples/consumer already use ES modules.
+
 The additional C++ toolkits are TKFillet, TKOffset, TKFeat, TKXMesh, TKDEIGES, TKDESTL, TKRWMesh, TKDEOBJ and TKDEGLTF. RapidJSON enables local glTF and GLB exchange without Draco. The JavaScript example exposes its own [documented subset](RUNTIME.md). Vulund manufacturing logic lives separately.
 
 ## Source and rights
