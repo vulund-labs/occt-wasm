@@ -53,8 +53,9 @@ def check(sdk, work, edits):
     test = ['node', ROOT / 'tests/run.mjs', build, 'coverage']
     print(run(*test), flush=True)
     for host in ('node', 'browser'):
-        print(run(work / 'iges', 'read', build / (host + '.igs')))
-        print(run(sys.executable, source / 'inspect_mesh.py', build / host))
+        print(run(work / 'iges', 'read', build / host / 'result.igs'))
+        print(run(sys.executable, source / 'inspect_mesh.py', build / host / 'result'))
+    shutil.copyfile(build / 'occt.wasm', build / 'unmodified.wasm')
     model = source / 'model.cpp'
     original = model.read_text()
     times = []
@@ -70,7 +71,7 @@ def check(sdk, work, edits):
     assert 'no work to do' in run('ninja', '-C', build)
     verify(sdk, inputs)
     added = set(inputs['lock']['toolkits'][7:])
-    libs = report(build, build / 'occt.wasm', times)
+    libs = report(build, build / 'unmodified.wasm', times)
     assert added <= set(libs), added - set(libs)
     print('Coverage cold seconds', cold)
     (build / 'cold.json').write_text(json.dumps({'seconds':cold}))

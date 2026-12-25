@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { brotliCompressSync, constants } from 'node:zlib'
@@ -125,7 +125,10 @@ async function benchmark() {
 if (mode === 'coverage') {
   for (const [name, result] of [['node', await nodeWorker(mode)], ['browser', await browserWorker()]]) {
     const {outputs, ...report} = result
-    for (const [ext, bytes] of Object.entries(outputs)) writeFileSync(file(name + '.' + ext), bytes)
+    mkdirSync(file(name), {recursive: true})
+    for (const [ext, bytes] of Object.entries(outputs)) {
+      writeFileSync(join(dir, name, 'result.' + ext), bytes)
+    }
     console.log(name, report)
     writeFileSync(file(name + '.json'), JSON.stringify(report))
   }

@@ -8,4 +8,5 @@ target_compile_options(coverage PRIVATE -${OcctWasm_PROFILE} -DNDEBUG)
 target_link_options(coverage PRIVATE -${OcctWasm_PROFILE} -lembind --no-entry
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker,node -sEXPORTED_RUNTIME_METHODS=FS
   -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8388608 -Wl,--why-extract=members.tsv
-  --embed-file "${OcctWasm_RESOURCES}@/occt" --embed-file "${CMAKE_CURRENT_SOURCE_DIR}/inputs@/inputs")
+  "SHELL:--embed-file '${OcctWasm_RESOURCES}@/occt'"
+  "SHELL:--embed-file '${CMAKE_CURRENT_SOURCE_DIR}/inputs@/inputs'")

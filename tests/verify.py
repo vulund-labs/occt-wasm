@@ -79,8 +79,11 @@ def check(archive, work, bench=False):
     build = work / 'bin'
     shutil.copytree(ROOT / 'examples/consumer', source)
     negative_checks(sdk, source, work, config, profile, inputs)
+    cold_start = time.monotonic()
     configure(source, build, config, profile)
     print(run('ninja', '-C', build, '-j', '3', timeout=600), flush=True)
+    cold = time.monotonic() - cold_start
+    (build / 'cold.json').write_text(json.dumps({'seconds':cold}))
     frozen = work / 'runtime'
     frozen.mkdir()
     for name in ('occt.mjs', 'occt.wasm', 'occt.d.ts'):
