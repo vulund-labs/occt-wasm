@@ -1,0 +1,46 @@
+name: Cold SDK builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/kernel.py, cmake/kernel.cmake, dependencies.lock.json]
+permissions:
+  contents: read
+
+jobs:
+  cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    container:
+      image: emscripten/emsdk:6.0.12@sha256:77638e6c215a65f25a704c0c831d5c2463a8c0468a58c6cb82489dbe621dfa05
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare one runner for all three builds
+        run: |
+          apt-get update -qq
+          apt-get install -y ninja-build
+          lscpu
+          python3 --version
+          cmake --version
+          em++ -v
+          ninja --version
+      - run: python3 tools/sdk.py --profile O2 -j 4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-O2
+          path: out/*-O2.*
+          if-no-files-found: error
+      - run: python3 tools/sdk.py --profile O3 -j 4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-O3
+          path: out/*-O3.*
+          if-no-files-found: error
+      - run: python3 tools/sdk.py --profile Os -j 4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-Os
+          path: out/*-Os.*
+          if-no-files-found: error

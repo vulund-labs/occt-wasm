@@ -1,0 +1,19 @@
+{
+  "sdk": "0.1.0",
+  "occt": {
+    "repository": "https://github.com/Open-Cascade-SAS/OCCT.git",
+    "version": "8.0.2",
+    "tag": "V8_0_2",
+    "commit": "83f9abe9477af36e4ca218e1468068aed052779f",
+    "sha256": "bfa7135a86b3c88db174637e5aa5eda72a32a21951b14ae82c79df6d7ffd4d8b"
+  },
+  "emscripten": {
+    "version": "6.0.12",
+    "image": "emscripten/emsdk:6.0.12@sha256:77638e6c215a65f25a704c0c831d5c2463a8c0468a58c6cb82489dbe621dfa05",
+    "emsdkCommit": "35ff8a6d150541276abbc6bae512ca90bcfbe220",
+    "emsdkSha256": "b1d10c3d4a5dc714cc558622f9828f591635aec3f9172a63925f0a71280ec07a"
+  },
+  "toolkits": ["TKPrim", "TKBO", "TKBool", "TKMesh", "TKShHealing", "TKXCAF", "TKDESTEP"],
+  "flags": ["-fwasm-exceptions", "-msimd128", "-ffp-contract=off", "-ffunction-sections", "-fdata-sections"],
+  "profiles": ["O2", "O3", "Os"]
+}

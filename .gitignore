@@ -1,0 +1,10 @@
+.cache/
+out/
+build/
+node_modules/
+__pycache__/
+*.wasm
+*.a
+*.tar.*
+.DS_Store
+.env*
