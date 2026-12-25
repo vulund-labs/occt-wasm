@@ -2,6 +2,12 @@
 
 Build Open CASCADE Technology once and link your own C++ operations into a WebAssembly module. Edit a consumer source file and Ninja recompiles that file and relinks the module. JavaScript loads the result locally.
 
+The default is `-Os`. See the [comparison and raw measurements](benchmarks/README.md) for the selection and its limits.
+
+## Use the prebuilt SDK
+
+Open [Build and verify SDK](https://github.com/vulund-labs/occt-wasm/actions/workflows/sdk.yml), choose a successful main build and download the **occt-wasm-sdk** artifact. [GitHub requires sign-in for Actions downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). Unzip the artifact into `out/`. Verify the archive against its SHA-256 sidecar before extraction. Skip the OCCT build and follow [Link a C++ consumer](#link-a-c-consumer) with a matching Emscripten toolchain.
+
 ## Source and rights
 
 The build retrieves [official OCCT](https://github.com/Open-Cascade-SAS/OCCT) at the immutable revision in [dependencies.lock.json](dependencies.lock.json). OCCT is distributed under the [GNU LGPL v2.1](https://github.com/Open-Cascade-SAS/OCCT/blob/V8_0_2/LICENSE_LGPL_21.txt) with the [OCCT exception](https://github.com/Open-Cascade-SAS/OCCT/blob/V8_0_2/OCCT_LGPL_EXCEPTION.txt). The SDK carries these notices. See [source and relinking](NOTICE.md) before redistribution.
@@ -13,10 +19,10 @@ Original Vulund Labs code is licensed under [Apache 2.0](LICENSE).
 Activate Emscripten 6.0.12 and install Python 3.12+, CMake 3.25+ and Ninja on Linux or macOS. The lock records the exact [emsdk](https://github.com/emscripten-core/emsdk) revision and a Linux image digest. From the matching emsdk checkout, run `./emsdk install 6.0.12`, `./emsdk activate 6.0.12` and `source ./emsdk_env.sh`. Then return here.
 
 ```sh
-python3 tools/sdk.py --profile O2 -j 4
+python3 tools/sdk.py -j 4
 cd out
-shasum -a 256 -c occt-wasm-0.1.0-O2.tar.gz.sha256
-tar -xzf occt-wasm-0.1.0-O2.tar.gz
+shasum -a 256 -c occt-wasm-0.1.0-Os.tar.gz.sha256
+tar -xzf occt-wasm-0.1.0-Os.tar.gz
 ```
 
 The first build downloads the pinned archive. Later builds verify and reuse the SDK under `.cache/`. Keep that directory private to trusted builds. A damaged entry fails verification. Move it aside to rebuild. Each profile (O2, O3 or Os) has a separate key. Cold builds run in sequence on a single Linux runner. The candidate artifacts contain the archive, checksum and timing report.
@@ -28,11 +34,13 @@ Extract the checked archive anywhere. Install Node 24+ and npm for the TypeScrip
 ```sh
 npm ci --ignore-scripts
 export PATH="$PWD/node_modules/.bin:$PATH"
-export SDK="$PWD/out/occt-wasm-0.1.0-O2"
+export SDK="$PWD/out/occt-wasm-0.1.0-Os"
 emcmake cmake -S examples/consumer -B build -G Ninja \
-  -DOcctWasm_DIR="$SDK/lib/cmake/OcctWasm" -DPROFILE=O2
+  -DOcctWasm_DIR="$SDK/lib/cmake/OcctWasm"
 cmake --build build
 ```
+
+For shorter edit cycles, add `-DFAST_LINK=ON` to the configure command. This uses `-O1` at the final link only. The SDK and consumer objects keep their optimization flags. The resulting development WASM is larger. Set it back to `OFF` for measurement or distribution.
 
 Load the module in Node or an ES module worker. Keep the generated `cad.mjs` and `cad.wasm` together. Copy `cad.d.ts` to `cad.d.mts` beside them for TypeScript's NodeNext resolver.
 
@@ -70,13 +78,13 @@ For a separate project use `find_package(OcctWasm CONFIG REQUIRED)` and `target_
 Run `python3 tests/cache.py` with Emscripten active. To check an archive in a fresh directory with local tools, install Chromium with `npx playwright install chromium` after npm setup. Then run
 
 ```sh
-python3 tests/verify.py out/occt-wasm-0.1.0-O2.tar.gz out/O2 --bench
-sh tests/readback.sh out/O2/bin
+python3 tests/verify.py out/occt-wasm-0.1.0-Os.tar.gz out/Os --bench
+sh tests/readback.sh out/Os/bin
 ```
 
 The final command needs a native OCCT installation. On Ubuntu 24.04 install `libocct-data-exchange-dev`. On macOS set `OCCT_PREFIX` to a native OCCT 8 installation.
 
-On Linux with Docker, `sh tools/check.sh out O2` provisions the test image and runs verification with networking disabled. The runner receives the consumer sources, verification scripts and compressed SDK. It cannot see the producer's OCCT checkout. The browser worker uses Playwright's local route interception for every asset.
+On Linux with Docker, `sh tools/check.sh out Os` provisions the test image and runs verification with networking disabled. The runner receives the consumer sources, verification scripts and compressed SDK. It cannot see the producer's OCCT checkout. The browser worker uses Playwright's local route interception for every asset.
 
 To compare releases, run **Cold SDK builds** on main, then run **Compare candidates** with its successful run ID. Alternatively build O2, O3 and Os sequentially in a clean checkout with identical parallelism and run `sh tools/check.sh out O2 O3 Os` with a fresh output directory containing those three archives and their sidecars.
 

@@ -48,6 +48,7 @@ def build(source, folder, profile, jobs):
     modules = (source / 'adm/MODULES').read_text().splitlines()
     flags = ' '.join([f'-{profile}', '-DNDEBUG', *LOCK['flags']])
     options = {
+        'CMAKE_EXPORT_NO_PACKAGE_REGISTRY': 'ON',
         'CMAKE_BUILD_TYPE': 'Release', 'BUILD_LIBRARY_TYPE': 'Static',
         'CMAKE_EXPORT_COMPILE_COMMANDS': 'ON', 'BUILD_USE_PCH': 'ON',
         'CMAKE_PROJECT_INCLUDE': ROOT / 'cmake/kernel.cmake',

@@ -1,9 +1,6 @@
 name: Cold SDK builds
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [tools/kernel.py, cmake/kernel.cmake, dependencies.lock.json]
 permissions:
   contents: read
 
@@ -27,19 +24,19 @@ jobs:
           em++ -v
           ninja --version
       - run: python3 tools/sdk.py --profile O2 -j 4
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: candidate-O2
           path: out/*-O2.*
           if-no-files-found: error
       - run: python3 tools/sdk.py --profile O3 -j 4
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: candidate-O3
           path: out/*-O3.*
           if-no-files-found: error
       - run: python3 tools/sdk.py --profile Os -j 4
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: candidate-Os
           path: out/*-Os.*

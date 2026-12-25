@@ -69,6 +69,7 @@ def package(source, install, root, inputs):
         (root / 'patches').mkdir(exist_ok=True)
         shutil.copyfile(patch, root / 'patches' / patch.name)
     config = CONFIG.read_text().replace('@VERSION@', LOCK['emscripten']['version'])
+    config = config.replace('@PROFILE@', inputs['profile'])
     config = config.replace('@FLAGS@', ' '.join(LOCK['flags']))
     (cmake / 'OcctWasmConfig.cmake').write_text(config.replace('@ARCHIVES@', '\n'.join(commands)))
     manifest = dict(inputs=inputs, key=key(inputs), files=inventory(root))
@@ -78,7 +79,7 @@ def package(source, install, root, inputs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--profile', choices=LOCK['profiles'], default='O2')
+    parser.add_argument('--profile', choices=LOCK['profiles'], default=LOCK['defaultProfile'])
     parser.add_argument('-j', type=int, default=min(8, os.cpu_count() or 2))
     args = parser.parse_args()
     start = time.monotonic()

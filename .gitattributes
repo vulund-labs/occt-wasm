@@ -1,0 +1,2 @@
+# Preserve the exact OCCT export, including line endings and spaces.
+benchmarks/shared.step -text -whitespace

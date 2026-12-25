@@ -15,5 +15,6 @@
   },
   "toolkits": ["TKPrim", "TKBO", "TKBool", "TKMesh", "TKShHealing", "TKXCAF", "TKDESTEP"],
   "flags": ["-fwasm-exceptions", "-msimd128", "-ffp-contract=off", "-ffunction-sections", "-fdata-sections"],
+  "defaultProfile": "Os",
   "profiles": ["O2", "O3", "Os"]
 }

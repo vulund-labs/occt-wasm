@@ -1,0 +1,69 @@
+{
+  "selected": "Os",
+  "step": "31cf3e651cd86a507db396db46ab91bc2ba28ef8a824f2a3fe8218e3c2362b19",
+  "rows": [
+    {
+      "profile": "O2",
+      "medianMs": 36.243040500000006,
+      "p95Ms": 61.178821999999855,
+      "initMs": 80.64443800000004,
+      "brotli": 4034547,
+      "wasm": 14976795,
+      "heap": 28114944,
+      "rssKiB": 635832,
+      "node": "v24.19.0",
+      "chrome": "156.0.8078.4",
+      "cold": {
+        "archive": "occt-wasm-0.1.0-O2.tar.gz",
+        "sha256": "064de2de0cf849a86d3b1418f45744f6296fa598c659ade6e4aa01a7efe19088",
+        "size": 30892757,
+        "seconds": 308.149698028,
+        "jobs": 4,
+        "key": "a19b84855598fd17d856106dc64a693ae7370872f5e1ab5916f90fb5b76e47a2"
+      },
+      "editMedianSec": 33.88544070099999
+    },
+    {
+      "profile": "O3",
+      "medianMs": 35.69440349999991,
+      "p95Ms": 55.17581300000029,
+      "initMs": 64.44783350000006,
+      "brotli": 4093801,
+      "wasm": 15058211,
+      "heap": 28114944,
+      "rssKiB": 636648,
+      "node": "v24.19.0",
+      "chrome": "156.0.8078.4",
+      "cold": {
+        "archive": "occt-wasm-0.1.0-O3.tar.gz",
+        "sha256": "f5eb79459be26bd2dc0ed81745420205622be4fabd4efca28364ef260dc33cb4",
+        "size": 31103725,
+        "seconds": 307.700820149,
+        "jobs": 4,
+        "key": "98813d68d7a66f6ce7ad77d4c80c90b772e6537840efd707d95c32550677f250"
+      },
+      "editMedianSec": 63.527814080999974
+    },
+    {
+      "profile": "Os",
+      "medianMs": 26.243813000000273,
+      "p95Ms": 61.23860300000024,
+      "initMs": 57.88066749999996,
+      "brotli": 3551185,
+      "wasm": 10863116,
+      "heap": 28114944,
+      "rssKiB": 506352,
+      "node": "v24.19.0",
+      "chrome": "156.0.8078.4",
+      "cold": {
+        "archive": "occt-wasm-0.1.0-Os.tar.gz",
+        "sha256": "dc6de01537509fdb7ef16cbdbb634b805532699f8e726535cb192f998562ac92",
+        "size": 28882363,
+        "seconds": 282.30264873500005,
+        "jobs": 4,
+        "key": "b4daf1a00afbc43072784ce15cc6dae9015e0820bd1e88aebe68dace20a37e40"
+      },
+      "editMedianSec": 35.00039543400021
+    }
+  ]
+}

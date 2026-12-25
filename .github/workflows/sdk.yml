@@ -26,9 +26,9 @@ jobs:
           '
       - name: Check extracted SDK offline
         run: |
-          profile=$(jq -r '.profiles[0]' dependencies.lock.json)
+          profile=$(jq -r '.defaultProfile' dependencies.lock.json)
           sh tools/check.sh out "$profile"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'
         with:
           name: occt-wasm-sdk
