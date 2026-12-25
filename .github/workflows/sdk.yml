@@ -1,0 +1,42 @@
+name: Build and verify SDK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'benchmarks/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build clean SDK with pinned Emscripten
+        run: |
+          image=$(jq -r .emscripten.image dependencies.lock.json)
+          docker run --rm -v "$PWD:/work" -w /work "$image" sh -ec '
+            apt-get update -qq
+            apt-get install -y ninja-build
+            python3 tests/cache.py
+            python3 tools/sdk.py -j 4
+          '
+      - name: Check extracted SDK offline
+        run: |
+          profile=$(jq -r '.profiles[0]' dependencies.lock.json)
+          sh tools/check.sh out "$profile"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name != 'pull_request'
+        with:
+          name: occt-wasm-sdk
+          if-no-files-found: error
+          path: |
+            out/*.tar.gz
+            out/*.sha256
+            out/*.json
+            out/*/incremental.json
+            out/*/bin/*.json
+            out/*/bin/native.log

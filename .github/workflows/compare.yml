@@ -1,0 +1,51 @@
+name: Compare candidates
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Cold SDK builds run on main
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e \
+            '.head_branch=="main" and .path==".github/workflows/profiles.yml" and .conclusion=="success" and .event!="pull_request"'
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          pattern: candidate-*
+          merge-multiple: true
+          path: out
+      - name: Test and measure sequentially
+        run: |
+          lscpu > out/host.txt
+          uptime >> out/host.txt
+          sh tools/check.sh out O2 O3 Os
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: measurements
+          path: |
+            out/*.json
+            out/host.txt
+            out/shared.step
+            out/*/incremental.json
+            out/*/edit-*.log
+            out/*/bin/*.json
+            out/*/bin/native.log

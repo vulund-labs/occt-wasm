@@ -44,7 +44,8 @@ def inventory(root):
 
 def verify(root, inputs):
     manifest = json.loads((root / 'manifest.json').read_text())
-    if (inputs != manifest['inputs'] or manifest['files'] != inventory(root)
+    if (inputs != manifest['inputs'] or key(inputs) != manifest['key']
+            or manifest['files'] != inventory(root)
             or not all((root / 'lib' / f'lib{tk}.a').is_file() for tk in LOCK['toolkits'])):
         raise RuntimeError(f'incompatible or damaged SDK at {root}')
 
