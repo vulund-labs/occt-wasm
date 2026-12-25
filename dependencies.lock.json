@@ -1,5 +1,5 @@
 {
-  "sdk": "0.1.0",
+  "sdk": "0.2.0",
   "occt": {
     "repository": "https://github.com/Open-Cascade-SAS/OCCT.git",
     "version": "8.0.2",
@@ -13,7 +13,16 @@
     "emsdkCommit": "35ff8a6d150541276abbc6bae512ca90bcfbe220",
     "emsdkSha256": "b1d10c3d4a5dc714cc558622f9828f591635aec3f9172a63925f0a71280ec07a"
   },
-  "toolkits": ["TKPrim", "TKBO", "TKBool", "TKMesh", "TKShHealing", "TKXCAF", "TKDESTEP"],
+  "rapidjson": {
+    "repository": "https://github.com/Tencent/rapidjson.git",
+    "commit": "297637bc0a0f00dc504dbc1a47ebdaa577f8ae19",
+    "sha256": "104f57d1512da80740a3eca7d7b2acee7f749d79dbf15328ad1869c5c962011b",
+    "notice": "license.txt"
+  },
+  "features": {"USE_RAPIDJSON": "ON", "USE_DRACO": "OFF"},
+  "toolkits": ["TKPrim", "TKBO", "TKBool", "TKMesh", "TKShHealing", "TKXCAF", "TKDESTEP",
+               "TKFillet", "TKOffset", "TKFeat", "TKDEIGES", "TKDESTL", "TKRWMesh",
+               "TKDEGLTF", "TKDEOBJ", "TKXMesh"],
   "flags": ["-fwasm-exceptions", "-msimd128", "-ffp-contract=off", "-ffunction-sections", "-fdata-sections"],
   "defaultProfile": "Os",
   "profiles": ["O2", "O3", "Os"]

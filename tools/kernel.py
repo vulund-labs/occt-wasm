@@ -44,7 +44,15 @@ def key(inputs):
     return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 
 
-def build(source, folder, profile, jobs):
+def check_parser(include, args):
+    if (LOCK['features'] != {'USE_RAPIDJSON': 'ON', 'USE_DRACO': 'OFF'}
+            or '-DHAVE_RAPIDJSON' not in args or '-DHAVE_DRACO' in args
+            or not (include / 'rapidjson/document.h').is_file()
+            or next((a for a in args if a.startswith('-I')), '') != '-I' + str(include)):
+        raise RuntimeError(f'glTF requires the locked RapidJSON include directory {include}')
+
+
+def build(source, parser, folder, profile, jobs):
     modules = (source / 'adm/MODULES').read_text().splitlines()
     flags = ' '.join([f'-{profile}', '-DNDEBUG', *LOCK['flags']])
     options = {
@@ -55,6 +63,9 @@ def build(source, folder, profile, jobs):
         'CMAKE_INSTALL_PREFIX': folder / 'install', 'INSTALL_DIR_LIB': 'lib',
         'INSTALL_DIR_INCLUDE': 'include', 'BUILD_CPP_STANDARD': 'C++17',
         'CMAKE_CXX_FLAGS_RELEASE': flags, 'CMAKE_C_FLAGS_RELEASE': flags,
+        **LOCK['features'],
+        '3RDPARTY_RAPIDJSON_DIR': parser,
+        '3RDPARTY_RAPIDJSON_INCLUDE_DIR': parser / 'include',
         'BUILD_ADDITIONAL_TOOLKITS': ' '.join(LOCK['toolkits']),
         **{'BUILD_MODULE_' + line.split()[0]: 'OFF' for line in modules if line.strip()},
         **{'USE_' + name: 'OFF' for name in ('FREETYPE', 'TCL', 'TK', 'TBB', 'FREEIMAGE')},
@@ -62,12 +73,18 @@ def build(source, folder, profile, jobs):
     run = subprocess.check_call
     run(['emcmake', 'cmake', '-S', source, '-B', folder, '-G', 'Ninja',
          *[f'-D{k}={v}' for k, v in options.items()]])
+    gltf = False
     for unit in json.loads((folder / 'compile_commands.json').read_text()):
         args = shlex.split(unit['command'])
+        if '/TKDEGLTF/' in unit['file']:
+            check_parser(parser / 'include', args)
+            gltf = True
         forbidden = {'-DOCC_CONVERT_SIGNALS', '-ffast-math', '-flto', '-fexceptions',
                      '-mrelaxed-simd', '-pthread'}
         if (forbidden.intersection(args) or not set(LOCK['flags']).issubset(args)
                 or [a for a in args if a.startswith('-O')] != ['-' + profile]):
             raise RuntimeError(unit['command'])
+    if not gltf:
+        raise RuntimeError('missing glTF compile commands')
     run(['cmake', '--build', folder, '-j', str(jobs)])
     run(['cmake', '--install', folder], stdout=subprocess.DEVNULL)

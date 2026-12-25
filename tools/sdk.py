@@ -16,8 +16,8 @@ CONFIG = ROOT / 'cmake/OcctWasmConfig.cmake.in'
 NOTICES = ['LICENSE_LGPL_21.txt', 'OCCT_LGPL_EXCEPTION.txt']
 
 
-def source_tree(work):
-    spec = LOCK['occt']
+def source_tree(work, name):
+    spec = LOCK[name]
     repo = spec['repository'].removeprefix('https://github.com/').removesuffix('.git')
     url = f"https://codeload.github.com/{repo}/tar.gz/{spec['commit']}"
     archive = CACHE / (spec['sha256'] + '.tar.gz')
@@ -31,7 +31,9 @@ def source_tree(work):
         raise RuntimeError(f'invalid source archive {archive}')
     with tarfile.open(archive) as tar:
         tar.extractall(work, filter='data')
-    source = work / ('OCCT-' + spec['commit'])
+    source = work / (repo.split('/')[-1] + '-' + spec['commit'])
+    if name != 'occt':
+        return source
     for patch in PATCHES:
         subprocess.check_call(['patch', '-p1', '-i', patch], cwd=source)
     return source
@@ -50,15 +52,19 @@ def verify(root, inputs):
         raise RuntimeError(f'incompatible or damaged SDK at {root}')
 
 
-def package(source, install, root, inputs):
+def package(source, parser, install, root, inputs):
     root.mkdir()
     shutil.copytree(install / 'include', root / 'include')
+    shutil.copytree(parser / 'include/rapidjson', root / 'include/rapidjson')
+    shutil.copyfile(parser / LOCK['rapidjson']['notice'], root / 'RapidJSON-license.txt')
     cmake = root / 'lib/cmake/OcctWasm'
     cmake.mkdir(parents=True)
     commands = []
     for lib in sorted((install / 'lib').glob('libTK*.a')):
         shutil.copyfile(lib, root / 'lib' / lib.name)
         commands.append(f'_occt_archive({lib.name} {sha(lib)})')
+    if len(commands) != 33:
+        raise RuntimeError(f'unexpected OCCT toolkit count {len(commands)}')
     for name in ('XSTEPResource', 'XSMessage', 'SHMessage', 'UnitsAPI', 'BOPAlgo'):
         shutil.copytree(source / 'resources' / name, root / 'resources' / name)
     for name in NOTICES:
@@ -69,6 +75,7 @@ def package(source, install, root, inputs):
         (root / 'patches').mkdir(exist_ok=True)
         shutil.copyfile(patch, root / 'patches' / patch.name)
     config = CONFIG.read_text().replace('@VERSION@', LOCK['emscripten']['version'])
+    config = config.replace('@OCCT@', LOCK['occt']['version']).replace('@SDK@', LOCK['sdk'])
     config = config.replace('@PROFILE@', inputs['profile'])
     config = config.replace('@FLAGS@', ' '.join(LOCK['flags']))
     (cmake / 'OcctWasmConfig.cmake').write_text(config.replace('@ARCHIVES@', '\n'.join(commands)))
@@ -97,9 +104,10 @@ def main():
     else:
         with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
             work = Path(tmp)
-            source = source_tree(work)
-            build(source, work / 'build', args.profile, args.j)
-            package(source, work / 'build/install', work / 'sdk', inputs)
+            source = source_tree(work, 'occt')
+            parser = source_tree(work, 'rapidjson')
+            build(source, parser, work / 'build', args.profile, args.j)
+            package(source, parser, work / 'build/install', work / 'sdk', inputs)
             (work / 'sdk').rename(entry)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         path = Path(tmp) / archive.name

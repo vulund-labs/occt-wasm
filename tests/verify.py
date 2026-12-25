@@ -43,20 +43,23 @@ def negative_checks(sdk, source, work, config, profile, inputs):
         configure(source, work / 'version', config, profile, expect='compiler mismatch')
     finally:
         package.write_text(original)
-    lib = sdk / 'lib/libTKPrim.a'
-    original = lib.read_bytes()
-    try:
-        lib.write_bytes(original + b'corrupt')
-        configure(source, work / 'corrupt', config, profile, expect='checksum mismatch')
+    for tk in ['TKPrim', *inputs['lock']['toolkits'][7:]]:
+        lib = sdk / f'lib/lib{tk}.a'
+        backup = work / lib.name
+        lib.rename(backup)
         try:
-            verify(sdk, inputs)
-        except RuntimeError:
-            pass
-        else:
-            raise AssertionError('damaged SDK accepted as cache hit')
-    finally:
-        lib.write_bytes(original)
-    print('Rejected native target, compiler mismatch and damaged library', flush=True)
+            for case in ('Missing OcctWasm archive', 'checksum mismatch for'):
+                if case.startswith('checksum'):
+                    lib.write_bytes(b'corrupt')
+                configure(source, work / 'corrupt', config, profile, expect=f'{case} {lib.name}')
+                try:
+                    verify(sdk, inputs)
+                except RuntimeError:
+                    continue
+                raise AssertionError('damaged SDK accepted as cache hit')
+        finally:
+            backup.replace(lib)
+    print('Rejected native target, compiler mismatch and missing or damaged libraries', flush=True)
 
 
 def check(archive, work, bench=False):

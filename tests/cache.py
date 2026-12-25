@@ -10,7 +10,8 @@ import kernel
 inputs = kernel.identity('O2')
 initial = kernel.key(inputs)
 for path in (('lock', 'occt', 'commit'), ('lock', 'occt', 'sha256'),
-             ('lock', 'flags'), ('lock', 'toolkits'), ('compiler',), ('recipe',)):
+             ('lock', 'rapidjson', 'commit'), ('lock', 'rapidjson', 'sha256'),
+             ('lock', 'features', 'USE_RAPIDJSON'), ('lock', 'flags'), ('lock', 'toolkits'), ('compiler',), ('recipe',)):
     changed = deepcopy(inputs)
     parent = changed
     for part in path[:-1]:
@@ -31,3 +32,29 @@ with tempfile.TemporaryDirectory(dir=kernel.CACHE.parent) as tmp:
     finally:
         kernel.PATCHES = old
 print('Cache identity changes with source, patch bytes, flags, toolkits, compiler and profile')
+
+import sdk
+from unittest.mock import patch
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root / 'rapidjson').mkdir()
+    (root / 'rapidjson/document.h').touch()
+    good = ['-DHAVE_RAPIDJSON', '-I' + str(root)]
+    kernel.check_parser(root, good)
+    for args in (good[1:], ['-I/usr/include', *good], [*good, '-DHAVE_DRACO']):
+        try:
+            kernel.check_parser(root, args)
+        except RuntimeError as e:
+            assert 'RapidJSON' in str(e)
+        else:
+            raise AssertionError('invalid parser settings accepted')
+    with patch.object(sdk, 'CACHE', root):
+        (root / (sdk.LOCK['rapidjson']['sha256'] + '.tar.gz')).write_bytes(b'corrupt')
+        try:
+            sdk.source_tree(root, 'rapidjson')
+        except RuntimeError as e:
+            assert 'invalid source archive' in str(e)
+        else:
+            raise AssertionError('corrupt RapidJSON accepted')
+print('Rejected disabled, wrong and damaged parser inputs')
